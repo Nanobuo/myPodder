@@ -107,6 +107,24 @@
     }
   }
 
+  // iPhone: scorrendo dal bordo sinistro si torna indietro; nel player, scorrendo verso il basso
+  // dalla parte alta lo si chiude.
+  let touch: { x: number; y: number; edge: boolean; top: boolean } | null = null;
+  function ontouchstart(e: TouchEvent) {
+    if (!isIOS || e.touches.length !== 1) return;
+    const t0 = e.touches[0];
+    touch = { x: t0.clientX, y: t0.clientY, edge: t0.clientX < 24, top: nav.playerOpen && t0.clientY < window.innerHeight * 0.45 };
+  }
+  function ontouchend(e: TouchEvent) {
+    if (!touch) return;
+    const t1 = e.changedTouches[0];
+    const dx = t1.clientX - touch.x;
+    const dy = t1.clientY - touch.y;
+    if (touch.edge && dx > 80 && Math.abs(dy) < 60) nav.back();
+    else if (touch.top && dy > 120 && Math.abs(dx) < 80) nav.playerOpen = false;
+    touch = null;
+  }
+
   // Tasto "indietro" del mouse.
   function onmouseup(e: MouseEvent) {
     if (e.button === 3) {
@@ -116,7 +134,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} {onmouseup} />
+<svelte:window {onkeydown} {onmouseup} {ontouchstart} {ontouchend} />
 
 {#if !app.ready}
   <div class="splash"><Spinner size={48} /></div>

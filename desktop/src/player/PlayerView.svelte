@@ -16,6 +16,7 @@
   import SkipAdButton from "../components/SkipAdButton.svelte";
   import { queueCount } from "../lib/live.svelte.ts";
   import { rise, ripple } from "../lib/motion.ts";
+  import { isIOS } from "../lib/platform.ts";
 
   let sleepOpen = $state(false);
   let chaptersOpen = $state(true);
@@ -35,7 +36,7 @@
   });
 </script>
 
-<section class="player-view" transition:rise|global={{ distance: 80 }}>
+<section class="player-view" transition:rise|global={{ distance: isIOS ? window.innerHeight : 80, duration: isIOS ? 420 : 280 }}>
   <div class="top">
     <IconButton icon="keyboard_arrow_down" label={t("close")} onclick={() => (nav.playerOpen = false)} />
     <span class="label-large muted">{t("now_playing")}</span>
@@ -53,15 +54,15 @@
       <SeekBar />
       <div class="skip-ad-row"><SkipAdButton /></div>
       <div class="controls">
-        <SpeedButton large />
-        <IconButton icon="done_all" label={t("mark_played")} size={48} onclick={() => player.markPlayed()} />
+        <span class="sec"><SpeedButton large /></span>
+        <span class="sec"><IconButton icon="done_all" label={t("mark_played")} size={48} onclick={() => player.markPlayed()} /></span>
         <IconButton icon="replay_{[5, 10, 30].includes(settings.skipBackSec) ? settings.skipBackSec : 10}" label={t("skip_back_seconds", settings.skipBackSec)} size={56} iconSize={32} onclick={() => player.skipBack()} />
         <button use:ripple class="play" onclick={() => player.togglePlayPause()} aria-label={player.isPlaying ? t("pause") : t("play")}>
           {#if player.isBuffering && player.isPlaying}<Spinner size={40} color="var(--md-on-primary)" />{:else}<Icon name={player.isPlaying ? "pause" : "play_arrow"} fill size={44} />{/if}
         </button>
         <IconButton icon="forward_{[5, 10, 30].includes(settings.skipForwardSec) ? settings.skipForwardSec : 30}" label={t("skip_forward_seconds", settings.skipForwardSec)} size={56} iconSize={32} onclick={() => player.skipForward()} />
-        <IconButton icon="skip_next" label={t("next_in_queue")} size={48} disabled={queueCount(item.id) === 0} onclick={() => player.playNext()} />
-        <IconButton icon="bedtime" label={t("sleep_timer")} size={48} fill={player.sleep.kind !== "off"} selected={player.sleep.kind !== "off"} onclick={() => (sleepOpen = true)} />
+        <span class="sec"><IconButton icon="skip_next" label={t("next_in_queue")} size={48} disabled={queueCount(item.id) === 0} onclick={() => player.playNext()} /></span>
+        <span class="sec"><IconButton icon="bedtime" label={t("sleep_timer")} size={48} fill={player.sleep.kind !== "off"} selected={player.sleep.kind !== "off"} onclick={() => (sleepOpen = true)} /></span>
       </div>
     </div>
 
@@ -197,6 +198,83 @@
   }
   .play:active {
     transform: scale(0.94);
+  }
+  .sec {
+    display: inline-flex;
+  }
+
+  /* iPhone: player a tutto schermo sopra le schede, comandi su due righe */
+  :global(html.ios) .player-view {
+    position: fixed;
+    z-index: 60;
+    padding-top: env(safe-area-inset-top);
+    background: var(--md-surface);
+  }
+  :global(html.ios) .top {
+    padding: 4px 8px;
+  }
+  :global(html.ios) .top :global(.icon-button) {
+    color: var(--md-on-surface-variant);
+  }
+  :global(html.ios) .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 0 24px calc(env(safe-area-inset-bottom) + 24px);
+  }
+  :global(html.ios) .art {
+    width: min(100%, 44vh);
+    margin-top: 8px;
+    border-radius: 12px;
+    box-shadow: 0 12px 36px rgb(0 0 0 / 0.25);
+  }
+  :global(html.ios) .art :global(.cover) {
+    border-radius: 12px !important;
+  }
+  :global(html.ios) .titles {
+    text-align: left;
+  }
+  :global(html.ios) h2 {
+    font-size: 20px;
+    line-height: 25px;
+    font-weight: 600;
+  }
+  :global(html.ios) .podcast {
+    font-weight: 400;
+    text-align: left;
+  }
+  :global(html.ios) .controls {
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    row-gap: 18px;
+    gap: 0;
+  }
+  :global(html.ios) .controls::after {
+    content: "";
+    flex-basis: 100%;
+    order: 1;
+  }
+  :global(html.ios) .controls > :not(.sec) {
+    order: 0;
+  }
+  :global(html.ios) .controls > .sec {
+    order: 2;
+  }
+  :global(html.ios) .controls > :not(.sec) :global(.icon-button),
+  :global(html.ios) .controls > :global(.icon-button) {
+    color: var(--md-on-surface);
+  }
+  :global(html.ios) .play {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: none;
+    color: var(--md-on-surface);
+  }
+  :global(html.ios) .play :global(.ms) {
+    font-size: 64px !important;
+  }
+  :global(html.ios) .play:hover {
+    border-radius: 50%;
   }
   .skip-ad-row {
     display: flex;

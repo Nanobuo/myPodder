@@ -4,13 +4,13 @@
   import { prepareFolder } from "../lib/downloads.svelte.ts";
   import { analyzePending } from "../lib/ads.svelte.ts";
   import { player } from "../lib/player.svelte.ts";
-  import { isDesktop } from "../lib/platform.ts";
+  import { isDesktop, isIOS } from "../lib/platform.ts";
   import { formatRelative } from "../lib/format.ts";
   import { t } from "../lib/i18n.ts";
   import { appVersion } from "../lib/net.ts";
   import { exportOpml, importOpml } from "../lib/opml.ts";
   import { settings, updateSettings, type NewBadgeStyle, type ThemeMode } from "../lib/settings.svelte.ts";
-  import { snackbar } from "../lib/store.svelte.ts";
+  import { nav, snackbar } from "../lib/store.svelte.ts";
   import { sync } from "../lib/sync.svelte.ts";
   import { updates } from "../lib/update.svelte.ts";
   import Chip from "../components/Chip.svelte";
@@ -65,8 +65,19 @@
 </script>
 
 <div class="screen">
-  <div class="screen-inner narrow">
-    <header class="top-bar"><h1>{t("settings")}</h1></header>
+  <div class="screen-inner narrow grouped">
+    <header class="top-bar"><h1>{isIOS ? t("nav_more") : t("settings")}</h1></header>
+
+    {#if isIOS}
+      <!-- Su iPhone statistiche e cronologia non hanno una scheda: si aprono da qui. -->
+      <div class="group-gap"></div>
+      <ListItem headline={t("nav_stats")} icon="bar_chart" onclick={() => nav.push({ name: "stats" })}>
+        {#snippet trailing()}<Icon name="chevron_right" />{/snippet}
+      </ListItem>
+      <ListItem headline={t("nav_history")} icon="history" onclick={() => nav.push({ name: "history" })}>
+        {#snippet trailing()}<Icon name="chevron_right" />{/snippet}
+      </ListItem>
+    {/if}
 
     <h2 class="section">{t("settings_appearance")}</h2>
     <div class="choice">
@@ -265,6 +276,10 @@
   .note {
     margin: 0 16px 8px 56px;
   }
+  .group-gap {
+    display: none;
+  }
+  /* L'aspetto a gruppi di iPhone è in ios.css (.grouped). */
   .about {
     display: flex;
     flex-direction: column;

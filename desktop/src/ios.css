@@ -328,3 +328,194 @@ html.ios .field input {
 html.ios .field:focus-within {
   outline: none;
 }
+
+/* Impostazioni a gruppi: righe bianche arrotondate su fondo grigio */
+html.ios .screen:has(> .grouped) {
+  background: var(--ios-grouped);
+}
+html.ios .grouped .group-gap {
+  display: block;
+  height: 20px;
+}
+html.ios .grouped > .section {
+  margin: 26px 16px 6px;
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--md-on-surface-variant);
+}
+html.ios .grouped > :is(.list-item, .choice) {
+  background: var(--ios-cell);
+}
+html.ios .grouped > :is(.section, .group-gap) + :is(.list-item, .choice) {
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+}
+html.ios .grouped > :is(.list-item, .choice):not(:has(+ :is(.list-item, .choice))) {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+html.ios .grouped > :is(.list-item, .choice) + :is(.list-item, .choice) {
+  box-shadow: inset 0 0.5px 0 var(--md-outline-variant);
+}
+html.ios .grouped > .list-item > .ms {
+  color: var(--md-primary);
+}
+html.ios .grouped .note {
+  margin: 6px 16px 0;
+}
+
+/* Controllo segmentato di iOS (tema, griglia/elenco, ...) */
+html.ios .segmented {
+  border: none;
+  border-radius: 9px;
+  padding: 2px;
+  background: var(--ios-fill);
+  gap: 0;
+}
+html.ios .segmented button {
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-on-surface);
+}
+html.ios .segmented button .ms {
+  display: none;
+}
+html.ios .segmented button.selected {
+  background: var(--ios-cell);
+  color: var(--md-on-surface);
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
+}
+html.ios[data-theme="dark"] .segmented button.selected {
+  background: #636366;
+}
+
+/* Niente spazio riservato alla barra di scorrimento del computer */
+html.ios .screen {
+  scrollbar-gutter: auto;
+}
+
+/* Cursore di iOS: binario sottile e pallino bianco */
+html.ios .slider {
+  height: 28px;
+}
+html.ios .slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--md-on-surface-variant) 0,
+    var(--md-on-surface-variant) var(--pct),
+    var(--ios-fill) var(--pct),
+    var(--ios-fill) 100%
+  );
+}
+html.ios .slider::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+/* Velocità: pulsante pieno grigio, non con il bordo */
+html.ios .speed {
+  border: none;
+  background: var(--ios-fill);
+  color: var(--md-on-surface);
+}
+
+/* Pagina di podcast, episodio e anteprima: copertina sopra, testo sotto */
+html.ios .hero {
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+html.ios .hero > .cover {
+  width: 200px !important;
+  height: 200px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+html.ios .hero .info {
+  width: 100%;
+}
+html.ios .hero .info > h2,
+html.ios .hero .info > p {
+  text-align: center;
+}
+html.ios .hero .actions,
+html.ios .hero .row {
+  justify-content: center;
+}
+html.ios .hero .auto {
+  width: 100%;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  text-align: left;
+}
+
+/* Righe degli episodi più compatte */
+html.ios .episode-row {
+  gap: 12px;
+}
+html.ios .episode-row > .cover {
+  width: 56px !important;
+  height: 56px !important;
+}
+/* Coda: si toglie un episodio dal menu "…" (la X a parte non ci sta) */
+html.ios .item > .icon-button {
+  display: none;
+}
+
+/* Ricerca: campo sotto l'isola dinamica, paese come pulsante tondo */
+html.ios .search-head {
+  padding-top: calc(env(safe-area-inset-top) + 8px);
+  gap: 8px;
+}
+html.ios .search-head .country {
+  flex: none;
+  padding: 0 8px;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ios-fill);
+}
+html.ios .search-head .country .label-large,
+html.ios .search-head .country .ms {
+  display: none;
+}
+html.ios .hero .info {
+  text-align: center;
+}
+
+/* Passaggi tra schermate come in iOS: la nuova entra da destra, tornando indietro la precedente
+   rientra da sinistra; tra le schede nessuna animazione. */
+html.ios .page.forward {
+  animation: ios-push 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html.ios .page.back {
+  animation: ios-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html.ios .page.switch {
+  animation: none;
+}
+@keyframes ios-push {
+  from {
+    transform: translateX(100%);
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.15);
+  }
+}
+@keyframes ios-pop {
+  from {
+    transform: translateX(-30%);
+    opacity: 0.7;
+  }
+}

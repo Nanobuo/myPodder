@@ -151,6 +151,8 @@
 <div class="screen">
   <div class="screen-inner">
     <header class="top-bar">
+      <!-- Aperta da "Altro" su iPhone: si torna indietro. -->
+      {#if nav.stack.length > 1}<IconButton icon="arrow_back" label={t("back")} onclick={() => nav.back()} />{/if}
       <h1>{t("nav_stats")}</h1>
       <IconButton icon="restart_alt" label={t("stats_reset")} onclick={() => (confirmReset = true)} />
     </header>

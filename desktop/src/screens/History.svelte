@@ -3,7 +3,7 @@
   import { formatDay } from "../lib/format.ts";
   import { t } from "../lib/i18n.ts";
   import * as repo from "../lib/repo.ts";
-  import { versions } from "../lib/store.svelte.ts";
+  import { nav, versions } from "../lib/store.svelte.ts";
   import Button from "../components/Button.svelte";
   import Dialog from "../components/Dialog.svelte";
   import EpisodeRow from "../components/EpisodeRow.svelte";
@@ -32,6 +32,8 @@
 <div class="screen">
   <div class="screen-inner">
     <header class="top-bar">
+      <!-- Aperta da "Altro" su iPhone: si torna indietro. -->
+      {#if nav.stack.length > 1}<IconButton icon="arrow_back" label={t("back")} onclick={() => nav.back()} />{/if}
       <h1>{t("history")}</h1>
       {#if items.length}<IconButton icon="delete_history" label={t("history_clear")} onclick={() => (confirmClear = true)} />{/if}
     </header>

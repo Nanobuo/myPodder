@@ -58,6 +58,13 @@ class Navigator {
     }
   }
 
+  /** Apre una schermata sopra la corrente, anche se è una sezione principale (es. da "Altro" su iPhone). */
+  push(route: Route) {
+    this.playerOpen = false;
+    this.direction = "forward";
+    this.stack = [...this.stack, route];
+  }
+
   /** Sostituisce la schermata corrente (es. anteprima → podcast dopo l'iscrizione). */
   replace(route: Route) {
     this.direction = "switch";

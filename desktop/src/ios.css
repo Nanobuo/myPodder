@@ -1,6 +1,330 @@
-/* Aspetto iOS (branch ios): attivo solo con la classe "ios" su <html>, vedi lib/platform.ts. */
+/*
+ * Aspetto iOS (branch ios): attivo solo con la classe "ios" su <html>, vedi lib/platform.ts.
+ * I colori arrivano da theme.svelte.ts (iosCss); qui forme, caratteri e comportamenti tipici di
+ * iOS. I selettori iniziano con html.ios per prevalere sugli stili dei componenti.
+ */
+
 html.ios,
 html.ios body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  font-size: 17px;
+  letter-spacing: -0.2px;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+html.ios .ms {
+  font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 24;
+}
+html.ios .ms.fill {
+  font-variation-settings: "FILL" 1, "wght" 300, "GRAD" 0, "opsz" 24;
+}
+
+/* Tipografia di iOS */
+html.ios .headline-medium,
+html.ios .headline-small { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: 0.35px; }
+html.ios .title-large { font-size: 20px; line-height: 25px; font-weight: 600; }
+html.ios .title-medium { font-size: 17px; line-height: 22px; font-weight: 600; }
+html.ios .title-small { font-size: 15px; line-height: 20px; font-weight: 600; }
+html.ios .body-large { font-size: 17px; line-height: 22px; }
+html.ios .body-medium { font-size: 15px; line-height: 20px; }
+html.ios .body-small { font-size: 13px; line-height: 18px; }
+html.ios .label-large { font-size: 15px; line-height: 20px; font-weight: 500; }
+
+/* Schermate: margini da telefono e spazio per l'isola dinamica */
+html.ios .screen-inner {
+  padding: 0 16px 24px;
+}
+html.ios .top-bar {
+  min-height: 52px;
+  margin: 0 -16px;
+  padding: calc(env(safe-area-inset-top) + 4px) 8px 6px 16px;
+  background: var(--ios-bar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--md-outline-variant);
+  gap: 2px;
+}
+/* Titolo grande nelle sezioni principali */
+html.ios .top-bar h1 {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+/* Schermate di dettaglio (con la freccia indietro): titolo piccolo al centro */
+html.ios .top-bar:has(> .icon-button:first-child) {
+  padding-left: 4px;
+}
+html.ios .top-bar:has(> .icon-button:first-child) h1 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  text-align: center;
+}
+html.ios .top-bar .icon-button {
+  color: var(--md-primary);
+}
+html.ios .section-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  margin: 24px 0 8px;
+}
+
+/* Pulsanti: niente onda, si schiariscono quando li premi */
+html.ios .icon-button::after,
+html.ios .btn::after {
+  display: none;
+}
+html.ios .icon-button:active:not(:disabled),
+html.ios .btn:active:not(:disabled),
+html.ios .chip:active,
+html.ios button.link:active {
+  opacity: 0.4;
+  border-radius: inherit;
+}
+html.ios .btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+html.ios .btn.text {
+  padding: 0 8px;
+  font-weight: 400;
+}
+html.ios .btn.outlined {
+  border: none;
+  background: var(--ios-fill);
+  color: var(--md-primary);
+}
+html.ios .chip {
+  height: 32px;
+  border-radius: 16px;
+  border: none;
+  background: var(--ios-fill);
+  color: var(--md-on-surface);
+}
+html.ios .chip.selected {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+}
+
+/* Interruttore di iOS */
+html.ios button.switch {
+  width: 51px;
+  height: 31px;
+  border: none;
+  border-radius: 16px;
+  background: var(--ios-fill);
+  transition: background-color 0.25s;
+}
+html.ios button.switch .thumb,
+html.ios button.switch.on .thumb {
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  transform: none;
+  background: #fff;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.15), 0 3px 1px rgb(0 0 0 / 0.06);
+  transition: left 0.25s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+html.ios button.switch.on {
+  background: var(--ios-green);
+}
+html.ios button.switch.on .thumb {
+  left: 22px;
+}
+html.ios button.switch .thumb .ms {
+  display: none;
+}
+
+/* Liste: righe con separatore sottile, evidenziate quando le tocchi */
+html.ios .list-item {
+  border-radius: 0;
+  min-height: 44px;
+  padding: 10px 16px;
+}
+html.ios .list-item .headline {
+  font-size: 17px;
+  line-height: 22px;
+}
+html.ios .list-item .supporting {
+  font-size: 13px;
+  line-height: 18px;
+}
+html.ios .list-item.clickable:hover:not(:disabled) {
+  background: none;
+}
+html.ios .list-item.clickable:active:not(:disabled),
+html.ios .episode-row:active,
+html.ios .list-row:active,
+html.ios .menu .item:active {
+  background: var(--md-surface-container-high);
+}
+html.ios .episode-row {
+  border-radius: 0;
+  padding: 10px 0;
+  margin: 0;
+  border-bottom: 0.5px solid var(--md-outline-variant);
+}
+html.ios .episode-row:hover {
+  background: none;
+}
+html.ios .episode-row.current {
+  background: none;
+}
+html.ios .episode-row .play {
+  width: 34px;
+  height: 34px;
+  background: var(--ios-fill);
+  color: var(--md-primary);
+}
+html.ios .episode-row .play.active {
+  background: var(--md-primary);
+  color: #fff;
+  border-radius: 50%;
+}
+
+/* Schede (Libreria): controllo segmentato */
+html.ios .tabs {
+  top: calc(env(safe-area-inset-top) + 52px);
+  margin: 10px 0 12px;
+  padding: 2px;
+  border: none;
+  border-radius: 9px;
+  background: var(--ios-fill);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+html.ios .tabs button {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+  position: relative;
+  z-index: 1;
+}
+html.ios .tabs button.active {
+  color: var(--md-on-surface);
+}
+html.ios .tabs .tab-indicator {
+  top: 2px;
+  bottom: 2px;
+  height: auto;
+  border-radius: 7px;
+  background: var(--ios-cell);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
+  z-index: 0;
+}
+html.ios[data-theme="dark"] .tabs .tab-indicator {
+  background: #636366;
+}
+
+/* Finestre di dialogo: avviso di iOS */
+html.ios .scrim {
+  background: rgb(0 0 0 / 0.4);
+}
+html.ios .dialog {
+  max-width: 300px !important;
+  padding: 20px 16px 0;
+  border-radius: 14px;
+  background: var(--ios-bar);
+  backdrop-filter: saturate(180%) blur(30px);
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  box-shadow: none;
+  text-align: center;
+}
+html.ios .dialog h2 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 6px;
+}
+html.ios .dialog .content {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--md-on-surface);
+  text-align: left;
+}
+html.ios .dialog .actions {
+  margin: 16px -16px 0;
+  gap: 0;
+  flex-wrap: nowrap;
+  border-top: 0.5px solid var(--md-outline-variant);
+}
+html.ios .dialog .actions .btn {
+  flex: 1;
+  height: 44px;
+  border-radius: 0;
+  background: none;
+  color: var(--md-primary);
+  font-weight: 400;
+}
+html.ios .dialog .actions .btn + .btn {
+  border-left: 0.5px solid var(--md-outline-variant);
+  font-weight: 600;
+}
+
+/* Menu "…": menu contestuale di iOS */
+html.ios .menu {
+  border-radius: 13px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ios-bar);
+  backdrop-filter: saturate(180%) blur(30px);
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.2);
+  min-width: 240px;
+}
+html.ios .menu .item {
+  min-height: 44px;
+  padding: 11px 16px;
+  font-size: 17px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+html.ios .menu .item + .item {
+  margin-top: 0;
+  border-top: 0.5px solid var(--md-outline-variant);
+}
+html.ios .menu .item:hover {
+  background: none;
+}
+
+/* Messaggi in basso: sopra mini-player e barra delle schede */
+html.ios .snackbar {
+  bottom: calc(env(safe-area-inset-bottom) + 130px);
+  min-width: 0;
+  width: calc(100% - 32px);
+  border-radius: 14px;
+  background: var(--ios-bar);
+  color: var(--md-on-surface);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+html.ios .snackbar .action {
+  color: var(--md-primary);
+}
+html.ios .snackbar .icon-button {
+  color: var(--md-on-surface-variant);
+}
+
+/* Campi di testo */
+html.ios .field {
+  height: 44px;
+  border-radius: 10px;
+  background: var(--ios-fill);
+}
+html.ios .field input {
+  font-size: 17px;
+}
+html.ios .field:focus-within {
+  outline: none;
 }

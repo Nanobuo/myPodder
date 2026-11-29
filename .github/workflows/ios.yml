@@ -74,22 +74,51 @@ jobs:
           $PB -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PLIST" 2>/dev/null || true
           plutil -p "$PLIST"
 
+      # Il passo "Build Rust Code" del progetto Xcode funziona solo se lanciato da "tauri ios build",
+      # che pretende una firma Apple: la libreria Rust si compila qui e Xcode la trova già pronta.
+      - name: Rust per iOS
+        run: |
+          set -o pipefail
+          cat src-tauri/gen/apple/project.yml
+          cd src-tauri
+          cargo build --release --lib --target aarch64-apple-ios 2>&1 | tail -40
+          for CONF in release Release; do
+            mkdir -p gen/apple/Externals/arm64/$CONF
+            cp target/aarch64-apple-ios/release/libmypodder_lib.a gen/apple/Externals/arm64/$CONF/libapp.a
+          done
+          ls -la gen/apple/Externals/arm64/*
+
       - name: Build (senza firma)
         run: |
+          set -o pipefail
+          # Il passo Rust di Xcode diventa un comando che non fa nulla: la libreria c'è già.
+          node -e "const f='package.json',p=require('./'+f);p.scripts.tauri='true';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
           cd src-tauri/gen/apple
           PROJECT=$(ls -d *.xcodeproj | head -1)
           SCHEME=$(xcodebuild -list -project "$PROJECT" -json | python3 -c "import sys,json; s=json.load(sys.stdin)['project']['schemes']; print(next(x for x in s if x.endswith('_iOS')))")
           echo "project=$PROJECT scheme=$SCHEME"
-          xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration release -sdk iphoneos \
+          if ! xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tee build.log | grep -E "error:|warning: .*Rust|\*\* BUILD" || true
-          test "${PIPESTATUS[0]}" = 0 || { grep -B2 -A8 -E "error:|failed" build.log | tail -150; exit 1; }
+            build > build.log 2>&1; then
+            grep -E "error|Error|failed" build.log | head -60
+            tail -80 build.log
+            exit 1
+          fi
+          grep -E "\*\* BUILD" build.log
+
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: xcode-log
+          path: desktop/src-tauri/gen/apple/build.log
+          if-no-files-found: ignore
 
       - name: Package .ipa
         run: |
           APP=$(find src-tauri/gen/apple/build/Build/Products -name "*.app" -maxdepth 2 | head -1)
           echo "$APP"
+          test -n "$APP" || { echo "app non trovata"; exit 1; }
           rm -rf Payload && mkdir Payload
           cp -R "$APP" Payload/
           zip -qry myPodder-ios.ipa Payload

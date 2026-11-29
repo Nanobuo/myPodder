@@ -16,6 +16,9 @@
   import UpdateDialog from "./components/UpdateDialog.svelte";
   import Wordmark from "./components/Wordmark.svelte";
   import PlayerBar from "./player/PlayerBar.svelte";
+  import MiniPlayer from "./player/MiniPlayer.svelte";
+  import TabBar from "./components/TabBar.svelte";
+  import { isIOS } from "./lib/platform.ts";
   import PlayerView from "./player/PlayerView.svelte";
   import Library from "./screens/Library.svelte";
   import Search from "./screens/Search.svelte";
@@ -120,7 +123,8 @@
 {:else if app.needsOnboarding}
   <Onboarding />
 {:else}
-  <div class="shell">
+  <div class="shell" class:phone={isIOS}>
+    {#if !isIOS}
     <nav class="rail">
       <div class="logo"><Wordmark height={19} /></div>
       {#each items as item (item.route)}
@@ -141,6 +145,7 @@
         <span class="label-medium">{t("settings")}</span>
       </button>
     </nav>
+    {/if}
 
     <main class="content">
       {#key nav.stack.length + ":" + JSON.stringify(nav.current)}
@@ -163,7 +168,12 @@
       {/if}
     </main>
 
-    <PlayerBar />
+    {#if isIOS}
+      <MiniPlayer />
+      <TabBar />
+    {:else}
+      <PlayerBar />
+    {/if}
   </div>
 {/if}
 
@@ -182,6 +192,15 @@
     grid-template-columns: 112px 1fr;
     grid-template-rows: 1fr auto;
     grid-template-areas: "rail content" "player player";
+  }
+  /* iPhone: contenuto a tutta larghezza, mini-player e barra delle schede in basso. */
+  .shell.phone {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto;
+    grid-template-areas: "content" "player" "tabbar";
+  }
+  .shell.phone .content {
+    border-radius: 0;
   }
   .rail {
     grid-area: rail;

@@ -81,7 +81,8 @@ jobs:
           set -o pipefail
           cat src-tauri/gen/apple/project.yml
           cd src-tauri
-          cargo build --release --lib --target aarch64-apple-ios 2>&1 | tail -40
+          # custom-protocol: pagine incluse nell'app (senza, Tauri cerca il server di sviluppo).
+          cargo build --release --lib --target aarch64-apple-ios --features tauri/custom-protocol 2>&1 | tail -40
           for CONF in release Release; do
             mkdir -p gen/apple/Externals/arm64/$CONF
             cp target/aarch64-apple-ios/release/libmypodder_lib.a gen/apple/Externals/arm64/$CONF/libapp.a

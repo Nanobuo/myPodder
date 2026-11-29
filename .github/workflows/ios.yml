@@ -1,0 +1,113 @@
+name: iOS
+
+# Versione sperimentale per iPhone (branch ios): compila l'app desktop (Tauri) per iOS su un Mac
+# e pubblica un .ipa senza firma nella prerelease "ios-latest". Si installa con Sideloadly o
+# AltStore, che la firmano con l'Apple ID di chi installa.
+
+on:
+  push:
+    branches: [ios]
+    paths: ["desktop/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: desktop
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+      - name: Xcode project
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          npx tauri ios init --ci
+          # Icone dell'app per iOS.
+          npx tauri icon src-tauri/icons/icon-src.png
+          ls src-tauri/gen/apple
+
+      - name: Info.plist
+        run: |
+          PLIST=$(ls src-tauri/gen/apple/*_iOS/Info.plist | head -1)
+          echo "$PLIST"
+          PB=/usr/libexec/PlistBuddy
+          # Riproduzione con lo schermo spento e in background.
+          $PB -c "Delete :UIBackgroundModes" "$PLIST" 2>/dev/null || true
+          $PB -c "Add :UIBackgroundModes array" "$PLIST"
+          $PB -c "Add :UIBackgroundModes:0 string audio" "$PLIST"
+          # Podcast con audio in http e lettore dei file scaricati su 127.0.0.1.
+          $PB -c "Delete :NSAppTransportSecurity" "$PLIST" 2>/dev/null || true
+          $PB -c "Add :NSAppTransportSecurity dict" "$PLIST"
+          $PB -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
+          $PB -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$PLIST"
+          $PB -c "Set :CFBundleDisplayName myPodder" "$PLIST" 2>/dev/null || $PB -c "Add :CFBundleDisplayName string myPodder" "$PLIST"
+          # File scaricati visibili nell'app File.
+          $PB -c "Add :UIFileSharingEnabled bool true" "$PLIST" 2>/dev/null || true
+          $PB -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PLIST" 2>/dev/null || true
+          plutil -p "$PLIST"
+
+      - name: Build (senza firma)
+        run: |
+          cd src-tauri/gen/apple
+          PROJECT=$(ls -d *.xcodeproj | head -1)
+          SCHEME=$(xcodebuild -list -project "$PROJECT" -json | python3 -c "import sys,json; s=json.load(sys.stdin)['project']['schemes']; print(next(x for x in s if x.endswith('_iOS')))")
+          echo "project=$PROJECT scheme=$SCHEME"
+          xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee build.log | grep -E "error:|warning: .*Rust|\*\* BUILD" || true
+          test "${PIPESTATUS[0]}" = 0 || { grep -B2 -A8 -E "error:|failed" build.log | tail -150; exit 1; }
+
+      - name: Package .ipa
+        run: |
+          APP=$(find src-tauri/gen/apple/build/Build/Products -name "*.app" -maxdepth 2 | head -1)
+          echo "$APP"
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry myPodder-ios.ipa Payload
+          ls -lh myPodder-ios.ipa
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: myPodder-ios
+          path: desktop/myPodder-ios.ipa
+
+      - name: Publish ios-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Versione sperimentale per iPhone dal branch ios ($(git rev-parse --short HEAD)). Installa myPodder-ios.ipa con Sideloadly o AltStore."
+          if gh release view ios-latest >/dev/null 2>&1; then
+            gh release edit ios-latest --notes "$NOTES" --prerelease
+          else
+            gh release create ios-latest --title "myPodder per iPhone (sperimentale)" --notes "$NOTES" --prerelease --latest=false --target ios
+          fi
+          gh release upload ios-latest myPodder-ios.ipa --clobber

@@ -5,6 +5,31 @@ import { DownloadState, episodesDb, type Episode } from "./db.ts";
 import { settings } from "./settings.svelte.ts";
 import { changed } from "./store.svelte.ts";
 import { appVersion } from "./net.ts";
+import { isIOS } from "./platform.ts";
+import { listen } from "@tauri-apps/api/event";
+
+let nextDownloadId = 1;
+
+/**
+ * Scarica `url` in `path` con l'avanzamento in byte. Su computer usa il plugin upload, su iPhone
+ * (dove non c'è) un comando nativo dell'app.
+ */
+export async function downloadTo(url: string, path: string, onProgress?: (done: number, total: number) => void): Promise<void> {
+  const userAgent = `myPodder/${appVersion} (${isIOS ? "iOS" : "Desktop"})`;
+  if (!isIOS) {
+    await tauriDownload(url, path, onProgress ? ({ progressTotal, total }) => onProgress(progressTotal, total) : undefined, new Map([["User-Agent", userAgent]]));
+    return;
+  }
+  const id = nextDownloadId++;
+  const unlisten = await listen<{ id: number; done: number; total: number | null }>("download-progress", (e) => {
+    if (e.payload.id === id) onProgress?.(e.payload.done, e.payload.total ?? 0);
+  });
+  try {
+    await invoke("download_file", { id, url, path, userAgent });
+  } finally {
+    unlisten();
+  }
+}
 
 /** Chiamate a ogni download completato (es. analisi delle pubblicità). */
 export const onDownloaded: ((episodeId: number) => void)[] = [];
@@ -75,19 +100,14 @@ async function run(id: number) {
     changed("episodes", "downloads");
     progress[id] = 0;
     let lastShown = 0;
-    await tauriDownload(
-      item.audioUrl,
-      path,
-      ({ progressTotal, total }) => {
-        if (!total) return;
-        const pct = Math.min(99, Math.floor((progressTotal / total) * 100));
-        if (pct !== lastShown) {
-          lastShown = pct;
-          progress[id] = pct;
-        }
-      },
-      new Map([["User-Agent", `myPodder/${appVersion} (Desktop)`]]),
-    );
+    await downloadTo(item.audioUrl, path, (progressTotal, total) => {
+      if (!total) return;
+      const pct = Math.min(99, Math.floor((progressTotal / total) * 100));
+      if (pct !== lastShown) {
+        lastShown = pct;
+        progress[id] = pct;
+      }
+    });
     const size = await invoke<number>("file_size", { path });
     if (!size) throw new Error("empty file");
     await episodesDb.setDownloaded(id, path, size);

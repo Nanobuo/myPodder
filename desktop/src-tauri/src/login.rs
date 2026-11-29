@@ -71,6 +71,7 @@ fn handle(mut stream: TcpStream, app: &tauri::AppHandle) -> bool {
     if let Some(query) = path.strip_prefix("/done?") {
         respond(&mut stream, "text/plain", "ok");
         let _ = app.emit("login-callback", query.to_string());
+        #[cfg(desktop)]
         if let Some(w) = app.get_webview_window("main") {
             let _ = w.unminimize();
             let _ = w.set_focus();

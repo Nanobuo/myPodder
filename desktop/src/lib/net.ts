@@ -1,4 +1,5 @@
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import { isIOS } from "./platform.ts";
 
 declare const __APP_VERSION__: string;
 
@@ -12,7 +13,7 @@ export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in
 
 export async function httpFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  if (!headers.has("User-Agent")) headers.set("User-Agent", `myPodder/${appVersion} (Desktop)`);
+  if (!headers.has("User-Agent")) headers.set("User-Agent", `myPodder/${appVersion} (${isIOS ? "iOS" : "Desktop"})`);
   const options = { ...init, headers };
   return isTauri ? tauriFetch(url, options) : fetch(url, options);
 }

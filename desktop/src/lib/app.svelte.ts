@@ -5,6 +5,7 @@ import { analyzePending } from "./ads.svelte.ts";
 import * as repo from "./repo.ts";
 import { t } from "./i18n.ts";
 import { isTauri } from "./net.ts";
+import { isDesktop } from "./platform.ts";
 import { player } from "./player.svelte.ts";
 import { isRefreshing, refreshAll } from "./repo.ts";
 import { flushSettings, loadSettings, settings, updateSettings } from "./settings.svelte.ts";
@@ -39,6 +40,16 @@ class AppState {
       void analyzePending().catch((e) => console.warn("ad analysis", e));
       // Podcast ascoltati solo dall'anteprima e non più usati.
       void repo.cleanUpPreviews().catch(() => undefined);
+      // Su iPhone l'app va in background invece di chiudersi: si salva quando sparisce.
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          void Promise.allSettled([player.shutdown(), flushSettings()]).then(() => sync.session && sync.syncNow());
+        } else {
+          this.onForeground();
+        }
+      });
+    }
+    if (isTauri && isDesktop) {
       const win = getCurrentWindow();
       await win.onFocusChanged(({ payload: focused }) => {
         if (focused) this.onForeground();
@@ -57,7 +68,7 @@ class AppState {
     }
     this.onForeground();
     this.scheduleAutoRefresh();
-    void updates.check(false);
+    if (isDesktop) void updates.check(false);
   }
 
   /** Aggiornamento automatico dei feed ogni N ore (0 = solo manuale), con sincronizzazione. */

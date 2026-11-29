@@ -1,24 +1,34 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permessi della finestra principale",
-  "windows": ["main"],
+  "description": "Permessi della finestra principale (tutte le piattaforme)",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-set-title",
-    "core:window:allow-destroy",
     "core:window:allow-close",
     "sql:default",
     "sql:allow-execute",
     "dialog:default",
     "opener:default",
-    "upload:default",
-    "window-state:default",
-    "updater:default",
-    "process:allow-restart",
     {
       "identifier": "http:default",
-      "allow": [{ "url": "http://*" }, { "url": "https://*" }, { "url": "http://*:*" }, { "url": "https://*:*" }]
+      "allow": [
+        {
+          "url": "http://*"
+        },
+        {
+          "url": "https://*"
+        },
+        {
+          "url": "http://*:*"
+        },
+        {
+          "url": "https://*:*"
+        }
+      ]
     },
     "fs:default",
     "fs:allow-read-text-file",
@@ -28,7 +38,14 @@
     "fs:allow-exists",
     {
       "identifier": "fs:scope",
-      "allow": [{ "path": "$APPDATA/**" }, { "path": "$APPLOCALDATA/**" }]
+      "allow": [
+        {
+          "path": "$APPDATA/**"
+        },
+        {
+          "path": "$APPLOCALDATA/**"
+        }
+      ]
     }
   ]
 }

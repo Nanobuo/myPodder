@@ -1,5 +1,6 @@
 import { cubicOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
+import { isIOS } from "./platform.ts";
 
 /** Curva "emphasized decelerate" di Material 3. */
 export const emphasized = (t: number) => 1 - Math.pow(1 - t, 4);
@@ -49,6 +50,8 @@ export function fadeFast(_: Element, { duration = 150 } = {}): TransitionConfig 
 export function ripple(node: HTMLElement, opts: { target?: string; disabled?: boolean } = {}) {
   let options = opts;
   function down(e: PointerEvent) {
+    // Su iOS niente onda: i controlli si schiariscono quando li premi (ios.css).
+    if (isIOS) return;
     if (options.disabled || e.button !== 0 || reduced()) return;
     if ((node as HTMLButtonElement).disabled) return;
     const inner = (e.target as Element | null)?.closest("button, a, input, [role=menu], [data-no-ripple]");

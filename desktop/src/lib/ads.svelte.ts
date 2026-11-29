@@ -1,9 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { appDataDir, join } from "@tauri-apps/api/path";
-import { download as tauriDownload } from "@tauri-apps/plugin-upload";
 import { adsDb, episodesDb, type AdSegment, type Chapter } from "./db.ts";
-import { extension, onDownloaded } from "./downloads.svelte.ts";
-import { appVersion } from "./net.ts";
+import { downloadTo, extension, onDownloaded } from "./downloads.svelte.ts";
 import { settings } from "./settings.svelte.ts";
 import { changed } from "./store.svelte.ts";
 
@@ -96,7 +94,7 @@ async function analyze(episodeId: number) {
     await invoke("ensure_dir", { path: tmpDir });
     const tmp = await join(tmpDir, `${episodeId}.${extension(item)}`);
     try {
-      await tauriDownload(item.audioUrl, tmp, undefined, new Map([["User-Agent", `myPodder/${appVersion} (Desktop)`]]));
+      await downloadTo(item.audioUrl, tmp);
       const ranges = await invoke<[number, number][]>("ad_inserted", { fp, audio: tmp });
       await adsDb.replace(episodeId, "inserted", ranges.map(([startMs, endMs]) => ({ startMs, endMs })));
       insertedChecked = true;

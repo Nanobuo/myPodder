@@ -4,6 +4,7 @@
   import { prepareFolder } from "../lib/downloads.svelte.ts";
   import { analyzePending } from "../lib/ads.svelte.ts";
   import { player } from "../lib/player.svelte.ts";
+  import { isDesktop } from "../lib/platform.ts";
   import { formatRelative } from "../lib/format.ts";
   import { t } from "../lib/i18n.ts";
   import { appVersion } from "../lib/net.ts";
@@ -119,9 +120,12 @@
     <ListItem headline={t("show_remaining")} supporting={t("show_remaining_summary")} onclick={() => updateSettings({ showRemaining: !settings.showRemaining })}>
       {#snippet trailing()}<Switch checked={settings.showRemaining} onchange={(v) => updateSettings({ showRemaining: v })} />{/snippet}
     </ListItem>
+    {#if isDesktop}
     <ListItem headline={t("shortcuts")} supporting={t("shortcuts_summary")} icon="keyboard" />
+    {/if}
 
     <h2 class="section">{t("settings_downloads")}</h2>
+    {#if isDesktop}
     <ListItem headline={t("storage_location")} supporting={settings.downloadDir || t("storage_default")} icon="folder" onclick={chooseFolder}>
       {#snippet trailing()}
         {#if settings.downloadDir}
@@ -132,6 +136,7 @@
       {/snippet}
     </ListItem>
     <p class="body-small muted note">{t("storage_existing_note")}</p>
+    {/if}
     <ListItem headline={t("delete_after_played")} supporting={t("delete_after_played_summary")} onclick={() => updateSettings({ deleteAfterPlayed: !settings.deleteAfterPlayed })}>
       {#snippet trailing()}<Switch checked={settings.deleteAfterPlayed} onchange={(v) => updateSettings({ deleteAfterPlayed: v })} />{/snippet}
     </ListItem>
@@ -193,6 +198,8 @@
       <Wordmark height={28} />
       <span class="body-medium muted">{t("version", appVersion)}</span>
     </div>
+    <!-- Su iPhone l'app si aggiorna reinstallando il file .ipa. -->
+    {#if isDesktop}
     <ListItem
       headline={t("update_check")}
       supporting={updates.state.kind === "checking"
@@ -214,6 +221,7 @@
     <ListItem headline={t("update_auto")} onclick={() => updateSettings({ autoCheckUpdates: !settings.autoCheckUpdates })}>
       {#snippet trailing()}<Switch checked={settings.autoCheckUpdates} onchange={(v) => updateSettings({ autoCheckUpdates: v })} />{/snippet}
     </ListItem>
+    {/if}
     {#if sync.lastSyncAt}<p class="body-small muted note"><Icon name="cloud_done" size={14} /> {t("sync_last", formatRelative(sync.lastSyncAt))}</p>{/if}
   </div>
 </div>

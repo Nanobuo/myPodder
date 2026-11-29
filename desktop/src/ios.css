@@ -1,0 +1,6 @@
+/* Aspetto iOS (branch ios): attivo solo con la classe "ios" su <html>, vedi lib/platform.ts. */
+html.ios,
+html.ios body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}

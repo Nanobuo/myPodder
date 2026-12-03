@@ -1,12 +1,12 @@
 name: iOS
 
-# Versione sperimentale per iPhone (branch ios): compila l'app desktop (Tauri) per iOS su un Mac
+# Versione sperimentale per iPhone: compila l'app desktop (Tauri) per iOS su un Mac
 # e pubblica un .ipa senza firma nella prerelease "ios-latest". Si installa con Sideloadly o
 # AltStore, che la firmano con l'Apple ID di chi installa.
 
 on:
   push:
-    branches: [ios]
+    branches: [main]
     paths: ["desktop/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
@@ -134,10 +134,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Versione sperimentale per iPhone dal branch ios ($(git rev-parse --short HEAD)). Installa myPodder-ios.ipa con Sideloadly o AltStore."
+          NOTES="Versione sperimentale per iPhone ($(git rev-parse --short HEAD)). Installa myPodder-ios.ipa con Sideloadly o AltStore."
           if gh release view ios-latest >/dev/null 2>&1; then
             gh release edit ios-latest --notes "$NOTES" --prerelease
           else
-            gh release create ios-latest --title "myPodder per iPhone (sperimentale)" --notes "$NOTES" --prerelease --latest=false --target ios
+            gh release create ios-latest --title "myPodder per iPhone (sperimentale)" --notes "$NOTES" --prerelease --latest=false --target main
           fi
           gh release upload ios-latest myPodder-ios.ipa --clobber

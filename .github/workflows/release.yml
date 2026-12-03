@@ -1,7 +1,7 @@
 name: Release
 
-# Release unica per Android e desktop: quando su main arriva un versionName (app/build.gradle.kts)
-# non ancora pubblicato, compila l'APK firmato e gli installer per Windows, macOS e Linux e li
+# Release unica per Android, desktop e iPhone: quando su main arriva un versionName (app/build.gradle.kts)
+# non ancora pubblicato, compila l'APK firmato, gli installer per Windows, macOS e Linux e l'.ipa e li
 # pubblica tutti insieme nella release vX.Y.Z, con le note di docs/release-notes/vX.Y.Z.md.
 
 on:
@@ -184,8 +184,20 @@ jobs:
           name: release-desktop-${{ matrix.name }}
           path: out/*
 
+  # iPhone: stesso workflow delle build di prova (ios.yml), con il numero della release.
+  ios:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    uses: ./.github/workflows/ios.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
+
+  # I Mac di GitHub a volte restano in coda a lungo: se la build per iPhone non riesce, la
+  # release esce lo stesso con Android e desktop.
   publish:
-    needs: [version, android, desktop]
+    needs: [version, android, desktop, ios]
+    if: always() && needs.version.outputs.publish == 'true' && needs.android.result == 'success' && needs.desktop.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -231,6 +243,11 @@ jobs:
               print("No signed updater artifacts: latest.json not created.")
           PY
           rm -f out/*.sig
+
+      - name: iPhone
+        if: needs.ios.result != 'success'
+        run: |
+          echo "::warning title=iOS::La build per iPhone non è riuscita (${{ needs.ios.result }}): la release esce senza .ipa."
 
       - name: Publish release
         env:

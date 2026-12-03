@@ -1,20 +1,29 @@
 name: iOS
 
-# Versione sperimentale per iPhone: compila l'app desktop (Tauri) per iOS su un Mac
-# e pubblica un .ipa senza firma nella prerelease "ios-latest". Si installa con Sideloadly o
-# AltStore, che la firmano con l'Apple ID di chi installa.
+# Versione per iPhone: compila l'app desktop (Tauri) per iOS su un Mac e produce un .ipa senza
+# firma, che si installa con Sideloadly o AltStore (lo firmano con l'Apple ID di chi installa).
+# - A ogni modifica su main: .ipa di prova nella prerelease "ios-latest".
+# - Chiamato da release.yml (version impostata): .ipa della release vX.Y.Z, come artifact.
 
 on:
   push:
     branches: [main]
     paths: ["desktop/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Versione della release (vuoto = build di prova per ios-latest)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 concurrency:
-  group: ios-${{ github.ref }}
+  # La build di prova e quella della release possono partire insieme: gruppi separati.
+  group: ios-${{ github.ref }}-${{ inputs.version || 'latest' }}
   cancel-in-progress: true
 
 defaults:
@@ -55,6 +64,8 @@ jobs:
           ls src-tauri/gen/apple
 
       - name: Info.plist
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           PLIST=$(ls src-tauri/gen/apple/*_iOS/Info.plist | head -1)
           echo "$PLIST"
@@ -72,6 +83,11 @@ jobs:
           # File scaricati visibili nell'app File.
           $PB -c "Add :UIFileSharingEnabled bool true" "$PLIST" 2>/dev/null || true
           $PB -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PLIST" 2>/dev/null || true
+          # Nella release, stesso numero di versione di Android e desktop.
+          if [ -n "$VERSION" ]; then
+            $PB -c "Set :CFBundleShortVersionString $VERSION" "$PLIST"
+            $PB -c "Set :CFBundleVersion $VERSION" "$PLIST"
+          fi
           plutil -p "$PLIST"
 
       # Il passo "Build Rust Code" del progetto Xcode funziona solo se lanciato da "tauri ios build",
@@ -116,21 +132,28 @@ jobs:
           if-no-files-found: ignore
 
       - name: Package .ipa
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           APP=$(find src-tauri/gen/apple/build/Build/Products -name "*.app" -maxdepth 2 | head -1)
           echo "$APP"
           test -n "$APP" || { echo "app non trovata"; exit 1; }
           rm -rf Payload && mkdir Payload
           cp -R "$APP" Payload/
-          zip -qry myPodder-ios.ipa Payload
-          ls -lh myPodder-ios.ipa
+          NAME=myPodder-ios.ipa
+          [ -n "$VERSION" ] && NAME="myPodder-v$VERSION.ipa"
+          mkdir -p ../out-ios
+          zip -qry "../out-ios/$NAME" Payload
+          ls -lh ../out-ios
 
-      - uses: actions/upload-artifact@v5
+      # Il nome "release-ios" lo fa trovare al passo publish di release.yml.
+      - uses: actions/upload-artifact@v7
         with:
-          name: myPodder-ios
-          path: desktop/myPodder-ios.ipa
+          name: ${{ inputs.version && 'release-ios' || 'myPodder-ios' }}
+          path: out-ios/*
 
       - name: Publish ios-latest
+        if: ${{ !inputs.version }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -140,4 +163,4 @@ jobs:
           else
             gh release create ios-latest --title "myPodder per iPhone (sperimentale)" --notes "$NOTES" --prerelease --latest=false --target main
           fi
-          gh release upload ios-latest myPodder-ios.ipa --clobber
+          gh release upload ios-latest ../out-ios/myPodder-ios.ipa --clobber

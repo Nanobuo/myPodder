@@ -32,7 +32,8 @@ defaults:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    # Mac Intel: compilano lo stesso per iPhone e di solito hanno meno coda dei Mac con chip Apple.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5

@@ -1,5 +1,5 @@
 /*
- * Aspetto iOS (branch ios): attivo solo con la classe "ios" su <html>, vedi lib/platform.ts.
+ * Aspetto iOS: attivo solo con la classe "ios" su <html>, vedi lib/platform.ts.
  * I colori arrivano da theme.svelte.ts (iosCss); qui forme, caratteri e comportamenti tipici di
  * iOS. I selettori iniziano con html.ios per prevalere sugli stili dei componenti.
  */

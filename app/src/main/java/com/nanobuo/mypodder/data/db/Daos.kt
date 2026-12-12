@@ -74,6 +74,12 @@ interface PodcastDao {
     )
     suspend fun applyRemoteSkip(feedUrl: String, introMs: Long, outroMs: Long, updatedAt: Long): Int
 
+    @Query("UPDATE podcasts SET voiceBoost = :enabled WHERE id = :id")
+    suspend fun setVoiceBoost(id: Long, enabled: Boolean)
+
+    @Query("UPDATE podcasts SET queueNew = :value WHERE id = :id")
+    suspend fun setQueueNew(id: Long, value: Int)
+
     @Query("UPDATE podcasts SET autoDownload = :enabled WHERE id = :id")
     suspend fun setAutoDownload(id: Long, enabled: Boolean)
 

@@ -126,6 +126,8 @@ class PodcastRepository @Inject constructor(
     }
 
     suspend fun setAutoDownload(podcastId: Long, enabled: Boolean) = podcastDao.setAutoDownload(podcastId, enabled)
+    suspend fun setVoiceBoost(podcastId: Long, enabled: Boolean) = podcastDao.setVoiceBoost(podcastId, enabled)
+    suspend fun setQueueNew(podcastId: Long, enabled: Boolean) = podcastDao.setQueueNew(podcastId, if (enabled) 1 else 0)
 
     suspend fun setSkip(podcastId: Long, introMs: Long, outroMs: Long) =
         podcastDao.setSkip(podcastId, introMs.coerceAtLeast(0), outroMs.coerceAtLeast(0))
@@ -158,7 +160,7 @@ class PodcastRepository @Inject constructor(
         if (newIds.isEmpty()) return 0
 
         val s = settings.current()
-        if (s.addNewToQueue) queueDao.addLast(newIds.reversed()) // dal più vecchio al più recente
+        if (podcast.addsNewToQueue(s.addNewToQueue)) queueDao.addLast(newIds.reversed()) // dal più vecchio al più recente
         if (podcast.autoDownload && s.autoDownloadCount > 0) {
             newIds.take(s.autoDownloadCount).forEach { downloads.enqueue(it) }
         }

@@ -16,6 +16,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -93,6 +94,9 @@ class PlaybackService : MediaSessionService() {
      * dispositivo e la sincronizzazione la riporterebbe indietro.
      */
     private var positionDirty = false
+    private lateinit var voiceBoost: VoiceBoost
+    private var podcastJob: Job? = null
+
     /** Parte finale da saltare per il podcast in ascolto (0 = niente). */
     private var currentOutroMs = 0L
     private var skippingOutro = false
@@ -113,6 +117,10 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.addListener(listener)
+        // Sessione audio fissa, così gli effetti del potenziamento della voce restano agganciati.
+        val audioSession = Util.generateAudioSessionIdV21(this)
+        player.audioSessionId = audioSession
+        voiceBoost = VoiceBoost(audioSession)
 
         val sessionPlayer = object : ForwardingPlayer(player) {
             override fun getSeekBackIncrement() = settings.state.value.skipBackSec * 1000L
@@ -172,6 +180,8 @@ class PlaybackService : MediaSessionService() {
             if (!ended && dirty) episodes.savePosition(ep.episode.id, position)
         }
         shake.stop()
+        podcastJob?.cancel()
+        voiceBoost.release()
         session?.release()
         session = null
         player.release()
@@ -350,6 +360,7 @@ class PlaybackService : MediaSessionService() {
         pendingListenedMs = 0
         pendingContentMs = 0
         chaptersJob?.cancel()
+        podcastJob?.cancel()
         currentChapters = emptyList()
         current = null
         positionDirty = false
@@ -363,6 +374,14 @@ class PlaybackService : MediaSessionService() {
             val item = episodes.get(id) ?: return@launch
             current = item
             currentOutroMs = db.podcastDao().get(item.episode.podcastId)?.skipOutroMs ?: 0
+            // Impostazioni del podcast che possono cambiare durante l'ascolto.
+            podcastJob?.cancel()
+            podcastJob = scope.launch {
+                db.podcastDao().observe(item.episode.podcastId).collect { p ->
+                    voiceBoost.set(p?.voiceBoost == true)
+                    if (p != null) currentOutroMs = p.skipOutroMs
+                }
+            }
             shownArtwork = item.artwork
             settings.setLastEpisode(id)
             chaptersJob = scope.launch {

@@ -295,6 +295,11 @@
     <string name="sync_password_error">Could not save the password: %s</string>
     <string name="save">Save</string>
     <string name="skip_parts">Skip intro and outro</string>
+    <string name="voice_boost">Boost voices</string>
+    <string name="voice_boost_summary">For poor-quality recordings: clearer voices and more even volume</string>
+    <string name="queue_new">New episodes in queue</string>
+    <string name="queue_new_summary">Add every new episode to the queue as soon as it comes out</string>
+    <string name="sleep_add_20">+20 minutes</string>
     <string name="skip_parts_off">Off: tap to skip recurring intros or messages</string>
     <string name="skip_parts_summary">Intro %1$s · outro %2$s</string>
     <string name="skip_parts_hint">Parts repeated in every episode, like theme songs or messages. Leave empty or zero to skip nothing.</string>

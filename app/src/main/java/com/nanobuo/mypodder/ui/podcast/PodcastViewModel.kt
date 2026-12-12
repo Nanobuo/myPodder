@@ -1,5 +1,6 @@
 package com.nanobuo.mypodder.ui.podcast
 
+import com.nanobuo.mypodder.data.settings.SettingsRepository
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,6 +28,7 @@ class PodcastViewModel @Inject constructor(
     private val episodes: EpisodeRepository,
     private val appScope: CoroutineScope,
     private val sync: SyncManager,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
     private val id = savedStateHandle.toRoute<PodcastRoute>().id
 
@@ -50,6 +52,17 @@ class PodcastViewModel @Inject constructor(
             _refreshing.value = false
         }
     }
+
+    fun setVoiceBoost(enabled: Boolean) {
+        viewModelScope.launch { podcasts.setVoiceBoost(id, enabled) }
+    }
+
+    fun setQueueNew(enabled: Boolean) {
+        viewModelScope.launch { podcasts.setQueueNew(id, enabled) }
+    }
+
+    /** Impostazione generale "nuovi episodi in coda", per i podcast senza una scelta propria. */
+    val addNewToQueueDefault = settingsRepository.state
 
     fun setAutoDownload(enabled: Boolean) {
         viewModelScope.launch { podcasts.setAutoDownload(id, enabled) }

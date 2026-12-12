@@ -32,7 +32,14 @@ data class Podcast(
      * In quel caso [subscribedAt] è il momento dell'aggiunta.
      */
     val subscribed: Boolean = true,
-)
+    /** Potenziamento della voce per le registrazioni di qualità scarsa. */
+    val voiceBoost: Boolean = false,
+    /** Nuovi episodi in coda: -1 = come l'impostazione generale, 0 = no, 1 = sì. */
+    val queueNew: Int = -1,
+) {
+    /** I nuovi episodi vanno in coda? Scelta del podcast o, se non c'è, quella generale. */
+    fun addsNewToQueue(default: Boolean) = if (queueNew == -1) default else queueNew == 1
+}
 
 /** Podcast con il numero di episodi nuovi, per il badge nella libreria. */
 data class PodcastWithNew(

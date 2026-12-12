@@ -1,5 +1,6 @@
 package com.nanobuo.mypodder.ui.player
 
+import androidx.compose.material.icons.rounded.MoreTime
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.FilledTonalIconButton
@@ -420,6 +421,12 @@ private fun SleepSheet(
                     stringResource(R.string.sleep_remaining, formatClock(remaining ?: 0)),
                     style = MaterialTheme.typography.headlineSmall,
                 )
+                // Il prolungamento più usato, a portata di mano.
+                FilledTonalButton(onClick = { onExtend(20) }) {
+                    Icon(Icons.Rounded.MoreTime, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.sleep_add_20))
+                }
                 if (shakeEnabled) {
                     Text(
                         stringResource(R.string.sleep_shake_hint),

@@ -292,6 +292,11 @@
     <string name="sync_password_error">Impossibile salvare la password: %s</string>
     <string name="save">Salva</string>
     <string name="skip_parts">Salta inizio e fine</string>
+    <string name="voice_boost">Potenzia la voce</string>
+    <string name="voice_boost_summary">Per le registrazioni di qualità scarsa: voci più chiare e volume più uniforme</string>
+    <string name="queue_new">Nuovi episodi in coda</string>
+    <string name="queue_new_summary">Aggiunge alla coda ogni nuovo episodio appena esce</string>
+    <string name="sleep_add_20">+20 minuti</string>
     <string name="skip_parts_off">Disattivato: tocca per saltare sigle o messaggi ricorrenti</string>
     <string name="skip_parts_summary">Inizio %1$s · fine %2$s</string>
     <string name="skip_parts_hint">Parti che si ripetono in ogni episodio, come sigle o messaggi. Lascia vuoto o a zero per non saltare nulla.</string>

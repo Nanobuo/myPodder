@@ -1,5 +1,7 @@
 package com.nanobuo.mypodder.ui.podcast
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material3.Button
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -74,6 +76,7 @@ fun PodcastScreen(
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     var confirmUnsubscribe by remember { mutableStateOf(false) }
+    val appSettings by viewModel.addNewToQueueDefault.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
     var editSkip by remember { mutableStateOf(false) }
 
@@ -155,6 +158,26 @@ fun PodcastScreen(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             modifier = Modifier.fillMaxWidth().clickable { editSkip = true },
                         )
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.voice_boost)) },
+                            supportingContent = { Text(stringResource(R.string.voice_boost_summary)) },
+                            leadingContent = { Icon(Icons.Rounded.RecordVoiceOver, null) },
+                            trailingContent = { Switch(checked = p.voiceBoost, onCheckedChange = viewModel::setVoiceBoost) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (p.subscribed) {
+                            ListItem(
+                                headlineContent = { Text(stringResource(R.string.queue_new)) },
+                                supportingContent = { Text(stringResource(R.string.queue_new_summary)) },
+                                leadingContent = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
+                                trailingContent = {
+                                    Switch(checked = p.addsNewToQueue(appSettings.addNewToQueue), onCheckedChange = viewModel::setQueueNew)
+                                },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         if (p.subscribed) {
                             OutlinedButton(onClick = { confirmUnsubscribe = true }) { Text(stringResource(R.string.unsubscribe)) }
                         } else {

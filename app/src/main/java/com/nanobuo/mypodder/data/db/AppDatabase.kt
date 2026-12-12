@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [Podcast::class, Episode::class, QueueEntry::class, Chapter::class, ListeningEntry::class, RemoteListening::class,
         AdSegment::class, AdAnalysis::class],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -51,6 +51,14 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE podcasts ADD COLUMN skipIntroMs INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE podcasts ADD COLUMN skipOutroMs INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE podcasts ADD COLUMN settingsUpdatedAt INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** v8: potenziamento della voce e nuovi episodi in coda, per podcast. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE podcasts ADD COLUMN voiceBoost INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE podcasts ADD COLUMN queueNew INTEGER NOT NULL DEFAULT -1")
             }
         }
 

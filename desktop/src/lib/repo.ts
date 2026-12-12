@@ -123,6 +123,22 @@ export async function unsubscribe(podcastId: number) {
   changed("podcasts", "episodes", "queue", "downloads");
 }
 
+/** I nuovi episodi del podcast vanno in coda? Scelta del podcast o, se non c'è, quella generale. */
+export function addsNewToQueue(p: Podcast): boolean {
+  return p.queueNew === -1 ? settings.addNewToQueue : p.queueNew === 1;
+}
+
+export async function setQueueNew(podcastId: number, on: boolean) {
+  await podcastsDb.setQueueNew(podcastId, on ? 1 : 0);
+  changed("podcasts");
+}
+
+/** Potenziamento della voce per il podcast; vale subito anche per l'episodio in ascolto. */
+export async function setVoiceBoost(podcastId: number, on: boolean) {
+  await podcastsDb.setVoiceBoost(podcastId, on);
+  changed("podcasts");
+}
+
 /** Parte iniziale e finale da saltare in ogni episodio del podcast. */
 export async function setSkip(podcastId: number, introMs: number, outroMs: number) {
   await podcastsDb.setSkip(podcastId, introMs, outroMs);
@@ -159,7 +175,7 @@ export async function refresh(podcastId: number): Promise<number> {
   changed("podcasts", "episodes");
   if (newIds.length === 0) return 0;
 
-  if (settings.addNewToQueue) await queueDb.addLast([...newIds].reverse()); // dal più vecchio al più recente
+  if (addsNewToQueue(podcast)) await queueDb.addLast([...newIds].reverse()); // dal più vecchio al più recente
   if (podcast.autoDownload && settings.autoDownloadCount > 0) {
     for (const id of newIds.slice(0, settings.autoDownloadCount)) await downloads.enqueue(id);
   }

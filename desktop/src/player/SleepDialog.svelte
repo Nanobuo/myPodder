@@ -20,6 +20,8 @@
 <Dialog title={t("sleep_timer")} icon="bedtime" {onclose}>
   {#if player.sleep.kind === "timer"}
     <p class="remaining title-large">{t("sleep_remaining", formatClock(player.sleep.endsAt - now))}</p>
+    <!-- Il prolungamento più usato, a portata di mano. -->
+    <div class="quick"><Button icon="more_time" onclick={() => player.extendSleep(20)}>{t("sleep_add_20")}</Button></div>
     <p class="label-large">{t("sleep_extend_by")}</p>
     <div class="chips">
       {#each [5, 10, 15, 30] as m (m)}
@@ -76,6 +78,11 @@
 </Dialog>
 
 <style>
+  .quick {
+    display: flex;
+    justify-content: center;
+    margin: 4px 0 12px;
+  }
   .chips {
     display: flex;
     flex-wrap: wrap;

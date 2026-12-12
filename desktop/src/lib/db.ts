@@ -25,6 +25,10 @@ export interface Podcast {
    * database (cronologia, coda, posizione) ma non compaiono tra le iscrizioni.
    */
   subscribed: boolean;
+  /** Potenziamento della voce per le registrazioni di qualità scarsa. */
+  voiceBoost: boolean;
+  /** Nuovi episodi in coda: -1 = come l'impostazione generale, 0 = no, 1 = sì. */
+  queueNew: number;
 }
 
 export interface PodcastWithNew extends Podcast {
@@ -114,7 +118,9 @@ const SCHEMA = [
     skipIntroMs INTEGER NOT NULL DEFAULT 0,
     skipOutroMs INTEGER NOT NULL DEFAULT 0,
     settingsUpdatedAt INTEGER NOT NULL DEFAULT 0,
-    subscribed INTEGER NOT NULL DEFAULT 1)`,
+    subscribed INTEGER NOT NULL DEFAULT 1,
+    voiceBoost INTEGER NOT NULL DEFAULT 0,
+    queueNew INTEGER NOT NULL DEFAULT -1)`,
   `CREATE TABLE IF NOT EXISTS episodes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     podcastId INTEGER NOT NULL REFERENCES podcasts(id) ON DELETE CASCADE,
@@ -179,6 +185,10 @@ async function open(): Promise<Database> {
   if (podcastCols.length && !podcastCols.some((c) => c.name === "subscribed")) {
     await db.execute("ALTER TABLE podcasts ADD COLUMN subscribed INTEGER NOT NULL DEFAULT 1");
   }
+  if (podcastCols.length && !podcastCols.some((c) => c.name === "voiceBoost")) {
+    await db.execute("ALTER TABLE podcasts ADD COLUMN voiceBoost INTEGER NOT NULL DEFAULT 0");
+    await db.execute("ALTER TABLE podcasts ADD COLUMN queueNew INTEGER NOT NULL DEFAULT -1");
+  }
   const cols = await db.select<{ name: string }[]>("PRAGMA table_info(listening)");
   if (cols.length && !cols.some((c) => c.name === "updatedAt")) {
     await db.execute("ALTER TABLE listening ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 1");
@@ -223,7 +233,7 @@ export async function batch(statements: [string, unknown[]][]): Promise<void> {
 
 const bool = (v: unknown) => v === 1 || v === true || v === "1";
 
-const toPodcast = (r: Row): Podcast => ({ ...(r as unknown as Podcast), autoDownload: bool(r.autoDownload), subscribed: bool(r.subscribed) });
+const toPodcast = (r: Row): Podcast => ({ ...(r as unknown as Podcast), autoDownload: bool(r.autoDownload), subscribed: bool(r.subscribed), voiceBoost: bool(r.voiceBoost) });
 
 const toEpisode = <T extends Episode>(r: Row): T => ({
   ...(r as unknown as T),
@@ -255,7 +265,7 @@ export const podcastsDb = {
   async byUrl(url: string): Promise<Podcast | null> {
     return (await select("SELECT * FROM podcasts WHERE feedUrl = ?", [url])).map(toPodcast)[0] ?? null;
   },
-  async insert(p: Omit<Podcast, "id" | "skipIntroMs" | "skipOutroMs" | "settingsUpdatedAt">): Promise<number> {
+  async insert(p: Omit<Podcast, "id" | "skipIntroMs" | "skipOutroMs" | "settingsUpdatedAt" | "voiceBoost" | "queueNew">): Promise<number> {
     await execute(
       `INSERT OR IGNORE INTO podcasts (feedUrl, title, author, description, imageUrl, link, categories, autoDownload, subscribedAt, lastRefreshed, subscribed)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -270,6 +280,8 @@ export const podcastsDb = {
     );
   },
   setCategories: (id: number, categories: string) => execute("UPDATE podcasts SET categories = ? WHERE id = ?", [categories, id]),
+  setVoiceBoost: (id: number, v: boolean) => execute("UPDATE podcasts SET voiceBoost = ? WHERE id = ?", [v ? 1 : 0, id]),
+  setQueueNew: (id: number, v: number) => execute("UPDATE podcasts SET queueNew = ? WHERE id = ?", [v, id]),
   setAutoDownload: (id: number, v: boolean) => execute("UPDATE podcasts SET autoDownload = ? WHERE id = ?", [v ? 1 : 0, id]),
   setSkip: (id: number, introMs: number, outroMs: number, now = Date.now()) =>
     execute(

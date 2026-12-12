@@ -2,6 +2,9 @@
 //! richieste parziali (Range) necessarie per spostarsi nell'audio. Il protocollo "asset" di Tauri
 //! non è riproducibile dal player di WebKit su Linux e macOS, un indirizzo http sì.
 //! Ogni avvio usa una porta e un token casuali: senza token il server non risponde.
+//!
+//! Fa anche da ripetitore per gli episodi in streaming ("proxy?url=..."): il potenziamento della
+//! voce passa da Web Audio, che con l'audio di altri siti senza il permesso CORS riproduce silenzio.
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
@@ -87,6 +90,7 @@ fn serve(stream: TcpStream, prefix: &str) -> std::io::Result<()> {
         let method = parts.next().unwrap_or("").to_string();
         let target = parts.next().unwrap_or("").to_string();
         let mut range: Option<(u64, Option<u64>)> = None;
+        let mut raw_range: Option<String> = None;
         let mut keep_alive = true;
         loop {
             let mut h = String::new();
@@ -95,6 +99,7 @@ fn serve(stream: TcpStream, prefix: &str) -> std::io::Result<()> {
             }
             let lower = h.to_lowercase();
             if let Some(v) = lower.strip_prefix("range:") {
+                raw_range = Some(v.trim().to_string());
                 if let Some(spec) = v.trim().strip_prefix("bytes=") {
                     let mut it = spec.split(',').next().unwrap_or("").splitn(2, '-');
                     let start = it.next().unwrap_or("").trim().parse::<u64>().ok();
@@ -110,6 +115,10 @@ fn serve(stream: TcpStream, prefix: &str) -> std::io::Result<()> {
             write!(out, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")?;
             return Ok(());
         };
+        if let Some(query) = rest.strip_prefix("proxy?url=") {
+            let url = percent_decode(query.split('&').next().unwrap_or(""));
+            return proxy(&mut out, &method, &url, raw_range.as_deref());
+        }
         let path = percent_decode(rest.split('?').next().unwrap_or(""));
         let mut file = match File::open(&path) {
             Ok(f) => f,
@@ -156,5 +165,94 @@ fn serve(stream: TcpStream, prefix: &str) -> std::io::Result<()> {
         if !keep_alive {
             return Ok(());
         }
+    }
+}
+
+/// Ripete un audio remoto aggiungendo il permesso CORS; passa la richiesta parziale (Range) così
+/// ci si può spostare nell'episodio. La connessione si chiude alla fine della risposta.
+fn proxy(out: &mut TcpStream, method: &str, url: &str, range: Option<&str>) -> std::io::Result<()> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        write!(out, "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+        return Ok(());
+    }
+    static CLIENT: OnceLock<tauri_plugin_http::reqwest::Client> = OnceLock::new();
+    let client = CLIENT.get_or_init(|| {
+        tauri_plugin_http::reqwest::Client::builder()
+            .user_agent(concat!("myPodder/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .unwrap_or_default()
+    });
+    tauri::async_runtime::block_on(async {
+        let mut request = if method == "HEAD" { client.head(url) } else { client.get(url) };
+        if let Some(r) = range {
+            request = request.header("Range", r);
+        }
+        let mut response = match request.send().await {
+            Ok(r) => r,
+            Err(_) => {
+                write!(out, "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+                return Ok(());
+            }
+        };
+        let status = response.status();
+        let mut headers = format!(
+            "HTTP/1.1 {} {}\r\nAccess-Control-Allow-Origin: *\r\nAccept-Ranges: bytes\r\nConnection: close\r\n",
+            status.as_u16(),
+            status.canonical_reason().unwrap_or("")
+        );
+        for name in ["content-type", "content-length", "content-range"] {
+            if let Some(v) = response.headers().get(name).and_then(|v| v.to_str().ok()) {
+                headers.push_str(&format!("{name}: {v}\r\n"));
+            }
+        }
+        headers.push_str("\r\n");
+        out.write_all(headers.as_bytes())?;
+        if method != "HEAD" {
+            while let Ok(Some(chunk)) = response.chunk().await {
+                out.write_all(&chunk)?;
+            }
+        }
+        out.flush()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Il ripetitore passa la richiesta parziale e aggiunge il permesso CORS.
+    #[test]
+    fn proxy_passes_range_and_adds_cors() {
+        let origin = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = origin.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            let (s, _) = origin.accept().unwrap();
+            let mut reader = BufReader::new(s.try_clone().unwrap());
+            let mut range = String::new();
+            loop {
+                let mut h = String::new();
+                reader.read_line(&mut h).unwrap();
+                if h.to_lowercase().starts_with("range:") {
+                    range = h.trim().to_string();
+                }
+                if h == "\r\n" {
+                    break;
+                }
+            }
+            assert!(range.contains("bytes=2-4"), "{range}");
+            let mut s = s;
+            write!(s, "HTTP/1.1 206 Partial Content\r\nContent-Type: audio/mpeg\r\nContent-Length: 3\r\nContent-Range: bytes 2-4/10\r\n\r\nabc").unwrap();
+        });
+        let base = media_base_url().unwrap();
+        let rest = base.strip_prefix("http://").unwrap();
+        let (host, path) = rest.split_once('/').unwrap();
+        let mut s = TcpStream::connect(host).unwrap();
+        write!(s, "GET /{path}proxy?url=http%3A%2F%2F127.0.0.1%3A{port}%2Fa.mp3 HTTP/1.1\r\nRange: bytes=2-4\r\n\r\n").unwrap();
+        let mut body = String::new();
+        s.read_to_string(&mut body).unwrap();
+        assert!(body.starts_with("HTTP/1.1 206"), "{body}");
+        assert!(body.contains("Access-Control-Allow-Origin: *"));
+        assert!(body.contains("content-range: bytes 2-4/10"));
+        assert!(body.ends_with("abc"));
     }
 }

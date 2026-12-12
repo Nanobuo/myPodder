@@ -1,7 +1,8 @@
 import { artworkOf, chaptersDb, episodesDb, podcastsDb, listeningDb, queueDb, type AdSegment, type Chapter, type EpisodeItem } from "./db.ts";
 import { adSegments } from "./ads.svelte.ts";
 import { ensureChapters } from "./chapterLoader.ts";
-import { localSource } from "./downloads.svelte.ts";
+import { localSource, proxiedSource } from "./downloads.svelte.ts";
+import { VoiceBoost } from "./voiceboost.ts";
 import { epochDay } from "./format.ts";
 import * as repo from "./repo.ts";
 import { settings, updateSettings } from "./settings.svelte.ts";
@@ -30,6 +31,9 @@ class Player {
   speed = $state(1);
   volume = $state(1);
   chapters: Chapter[] = $state([]);
+  /** Potenziamento della voce attivo per il podcast in ascolto. */
+  voiceBoost = $state(false);
+  private voice = new VoiceBoost();
   /** Pubblicità riconosciute nell'episodio corrente. */
   ads: AdSegment[] = $state([]);
   sleep: SleepState = $state({ kind: "off" });
@@ -172,9 +176,12 @@ class Player {
     this.chapters = await chaptersDb.get(id);
     this.ads = [];
     void this.refreshAds();
-    const src = (await localSource(item)) ?? item.audioUrl;
+    this.voiceBoost = !!podcast?.voiceBoost;
+    const src = await this.sourceFor(item, this.voiceBoost);
     if (seq !== this.loadSeq) return;
-    this.audio.src = src;
+    this.setSource(src);
+    if (this.voiceBoost) this.voice.connect(this.audio);
+    this.voice.set(this.voiceBoost);
     this.audio.playbackRate = settings.speed;
     this.audio.load();
     updateSettings({ lastEpisodeId: id });
@@ -289,6 +296,47 @@ class Player {
   async playNext() {
     const next = await this.nextId();
     if (next != null) await this.play(next, undefined, false);
+  }
+
+  /**
+   * Indirizzo dell'audio: il file scaricato, altrimenti quello del podcast. Con Web Audio collegato
+   * (potenziamento della voce) l'audio remoto passa dal ripetitore locale, che aggiunge il permesso CORS.
+   */
+  private async sourceFor(item: EpisodeItem, boost: boolean): Promise<{ url: string; cors: boolean }> {
+    const local = await localSource(item);
+    if (local) return { url: local, cors: true };
+    if (boost || this.voice.connected) {
+      const proxied = await proxiedSource(item.audioUrl);
+      if (proxied) return { url: proxied, cors: true };
+    }
+    return { url: item.audioUrl, cors: false };
+  }
+
+  private setSource(src: { url: string; cors: boolean }) {
+    if (src.cors) this.audio.crossOrigin = "anonymous";
+    else this.audio.removeAttribute("crossorigin");
+    this.audio.src = src.url;
+  }
+
+  /** Attiva o spegne il potenziamento della voce mentre si ascolta un episodio del podcast. */
+  async applyVoiceBoost(podcastId: number, on: boolean) {
+    const item = this.current;
+    if (!item || item.podcastId !== podcastId) return;
+    this.voiceBoost = on;
+    if (on && !this.voice.connected) {
+      // Prima del collegamento l'audio remoto va ricaricato dal ripetitore, dal punto in cui si era.
+      const wasPlaying = !this.audio.paused;
+      const at = this.position;
+      const src = await this.sourceFor(item, true);
+      if (this.current?.id !== item.id) return;
+      this.pendingSeek = at;
+      this.setSource(src);
+      this.audio.playbackRate = settings.speed;
+      this.audio.load();
+      this.voice.connect(this.audio);
+      if (wasPlaying) await this.audio.play().catch(() => undefined);
+    }
+    this.voice.set(on);
   }
 
   /** Ricarica le pubblicità dell'episodio corrente (es. dopo un'analisi). */

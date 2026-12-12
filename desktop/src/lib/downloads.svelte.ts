@@ -163,3 +163,10 @@ export async function resumePending(list: Episode[]) {
     if (e.downloadState === DownloadState.QUEUED || e.downloadState === DownloadState.DOWNLOADING) await enqueue(e.id);
   }
 }
+
+/** Stesso audio remoto passando dal server locale, che aggiunge il permesso CORS (serve a Web Audio). */
+export async function proxiedSource(url: string): Promise<string | null> {
+  mediaBase ??= invoke<string>("media_base_url");
+  const base = await mediaBase.catch(() => null);
+  return base ? `${base}proxy?url=${encodeURIComponent(url)}` : null;
+}

@@ -128,6 +128,28 @@
               </span>
             </span>
           </button>
+          <label class="skip toggle">
+            <Icon name="record_voice_over" />
+            <span class="grow">
+              <span class="body-large">{t("voice_boost")}</span><br />
+              <span class="body-small muted">{t("voice_boost_summary")}</span>
+            </span>
+            <Switch
+              checked={podcast.voiceBoost}
+              label={t("voice_boost")}
+              onchange={(v) => void repo.setVoiceBoost(id, v).then(() => player.applyVoiceBoost(id, v))}
+            />
+          </label>
+          {#if podcast.subscribed}
+            <label class="skip toggle">
+              <Icon name="playlist_add" />
+              <span class="grow">
+                <span class="body-large">{t("queue_new")}</span><br />
+                <span class="body-small muted">{t("queue_new_summary")}</span>
+              </span>
+              <Switch checked={repo.addsNewToQueue(podcast)} label={t("queue_new")} onchange={(v) => void repo.setQueueNew(id, v)} />
+            </label>
+          {/if}
         </div>
       </section>
     {/if}
@@ -182,6 +204,16 @@
     text-align: left;
     cursor: pointer;
     color: var(--md-on-surface);
+  }
+  .toggle {
+    margin-top: 0;
+    width: 100%;
+    max-width: 520px;
+    cursor: default;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
   }
   .skip > :global(.ms) {
     color: var(--md-on-surface-variant);

@@ -24,7 +24,7 @@
     | { kind: "idle" }
     | { kind: "loading" }
     | { kind: "results"; items: SearchResult[]; mentions: SearchResult[]; loadingMore: boolean }
-    | { kind: "error" };
+    | { kind: "error"; message?: string };
   let status = $state<State>({ kind: "idle" });
 
   const country = $derived(discover.country);
@@ -55,13 +55,18 @@
       status = { kind: "loading" };
       const language = languageOf(cc);
       const extra = searchDescriptions(q, language).catch(() => null);
-      const main = await search(q, cc, language).catch(() => null);
+      let failure = "";
+      const main = await search(q, cc, language).catch((e) => {
+        failure = e instanceof Error ? e.message : String(e);
+        return null;
+      });
       if (cancelled) return;
       if (main) status = { kind: "results", items: main, mentions: [], loadingMore: true };
       const more = await extra;
       if (cancelled) return;
-      if (!main && !more) {
-        status = { kind: "error" };
+      // Se la ricerca principale non riesce è un errore, anche se quella secondaria non ha trovato nulla.
+      if (!main && !more?.length) {
+        status = { kind: "error", message: failure };
         return;
       }
       const known = new Set((main ?? []).map((r) => normalizeUrl(r.feedUrl)));
@@ -112,7 +117,12 @@
     {:else if status.kind === "loading"}
       <div class="empty"><Spinner /></div>
     {:else if status.kind === "error"}
-      <div class="empty"><Icon name="cloud_off" /><p>{t("search_error")}</p></div>
+      <div class="empty">
+        <Icon name="cloud_off" />
+        <p>{t("search_error")}</p>
+        <!-- Dettaglio tecnico: aiuta a capire cosa non va (es. rete, certificati). -->
+        {#if status.message}<p class="body-small muted selectable">{status.message}</p>{/if}
+      </div>
     {:else if status.kind === "results"}
       {#if status.items.length === 0 && status.mentions.length === 0 && !status.loadingMore}
         <div class="empty"><Icon name="search_off" /><p>{t("search_no_results")}</p></div>

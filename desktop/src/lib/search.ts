@@ -1,4 +1,5 @@
 import { getJson, getText } from "./net.ts";
+import { sha1 } from "./sha1.ts";
 
 export interface SearchResult {
   title: string;
@@ -18,9 +19,12 @@ const PI_SECRET: string = import.meta.env.VITE_PODCASTINDEX_SECRET ?? "";
 export const usesPodcastIndex = PI_KEY.length > 0 && PI_SECRET.length > 0;
 
 async function sha1Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const bytes = new TextEncoder().encode(value);
+  // crypto.subtle esiste solo nelle pagine "sicure": nella web view di iPhone può mancare.
+  const digest = globalThis.crypto?.subtle ? new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)) : sha1(bytes);
+  return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
 
 /** Richiesta autenticata a Podcast Index. */
 async function piGet<T>(path: string, params: Record<string, string>): Promise<T> {
@@ -60,7 +64,13 @@ const languageFirst = (list: SearchResult[], language: string) =>
  */
 export async function search(term: string, country: string, language: string): Promise<SearchResult[]> {
   if (!usesPodcastIndex) return itunesSearch(term, country, 40);
-  return languageFirst(await piFeeds("/search/byterm", { q: term, max: "40" }), language);
+  try {
+    return languageFirst(await piFeeds("/search/byterm", { q: term, max: "40" }), language);
+  } catch (e) {
+    // Podcast Index non risponde (o la firma non va): si prova con iTunes.
+    console.warn("podcast index search", e);
+    return itunesSearch(term, country, 40);
+  }
 }
 
 /**

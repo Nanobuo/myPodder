@@ -54,7 +54,11 @@ jobs:
 
       - run: npm ci
       - run: npm run check
+      # Stesse chiavi di Podcast Index di Android e desktop (senza, la ricerca usa solo iTunes).
       - run: npm run build
+        env:
+          VITE_PODCASTINDEX_KEY: ${{ secrets.PODCASTINDEX_KEY }}
+          VITE_PODCASTINDEX_SECRET: ${{ secrets.PODCASTINDEX_SECRET }}
 
       - name: Xcode project
         run: |

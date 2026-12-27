@@ -100,7 +100,7 @@ class PlayerConnection @Inject constructor(
      */
     fun play(episodeId: Long, startMs: Long? = null, requeueCurrent: Boolean = true) = withController { c ->
         if (c.currentMediaItem?.mediaId == episodeId.toString() && c.playbackState != Player.STATE_ENDED) {
-            if (startMs != null) c.seekTo(startMs)
+            if (startMs != null) c.seekOrReload(startMs)
             c.play()
             return@withController
         }
@@ -141,9 +141,20 @@ class PlayerConnection @Inject constructor(
     }
 
     fun pause() = withController { it.pause() }
-    fun seekTo(positionMs: Long) = withController { lastUserSeek = SystemClock.elapsedRealtime(); it.seekTo(positionMs) }
-    fun skipBack() = withController { lastUserSeek = SystemClock.elapsedRealtime(); it.seekBack() }
-    fun skipForward() = withController { lastUserSeek = SystemClock.elapsedRealtime(); it.seekForward() }
+    fun seekTo(positionMs: Long) = withController { c ->
+        lastUserSeek = SystemClock.elapsedRealtime()
+        c.seekOrReload(positionMs)
+    }
+
+    fun skipBack() = skipBy(-settings.state.value.skipBackSec * 1000L)
+    fun skipForward() = skipBy(settings.state.value.skipForwardSec * 1000L)
+
+    private fun skipBy(deltaMs: Long) = withController { c ->
+        lastUserSeek = SystemClock.elapsedRealtime()
+        val target = (c.currentPosition + deltaMs).coerceAtLeast(0)
+        val duration = _state.value.durationMs
+        c.seekOrReload(if (duration > 0) target.coerceAtMost(duration) else target)
+    }
 
     /** Ultimo salto chiesto dall'interfaccia: finché il servizio non l'ha salvato non ci si riallinea. */
     private var lastUserSeek = -SEEK_GRACE_MS
@@ -210,7 +221,7 @@ class PlayerConnection @Inject constructor(
                 when {
                     newer -> c.setMediaItem(MediaItem.Builder().setMediaId(latest!!.episode.id.toString()).build())
                     current != null && !current.episode.completed && current.episode.positionMs >= intro &&
-                        kotlin.math.abs(current.episode.positionMs - playerPosition) > 2_000 -> c.seekTo(current.episode.positionMs)
+                        kotlin.math.abs(current.episode.positionMs - playerPosition) > 2_000 -> c.seekOrReload(current.episode.positionMs)
                 }
             }
         }

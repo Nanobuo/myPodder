@@ -244,7 +244,18 @@ class PlaybackService : MediaSessionService() {
         ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
             val item = mediaItems.firstOrNull()?.mediaId?.toLongOrNull()?.let { episodes.get(it) }
                 ?: throw IllegalArgumentException("Unknown episode")
-            val start = if (startPositionMs != C.TIME_UNSET && startPositionMs > 0) startPositionMs else resumePosition(item)
+            val explicit = startPositionMs != C.TIME_UNSET && startPositionMs > 0
+            val start = if (explicit) startPositionMs else resumePosition(item)
+            if (explicit && player.currentMediaItem?.mediaId == item.episode.id.toString()) {
+                // Salto su un episodio non ancora preparato (vedi seekOrReload): come per gli altri
+                // salti da fermo, si salva solo se non è la posizione già nel database.
+                shownArtwork = item.artwork
+                if (!item.episode.completed && abs(item.episode.positionMs - start) >= 500) {
+                    episodes.savePosition(item.episode.id, start)
+                    markActivity()
+                    sync.requestSync()
+                }
+            }
             MediaItemsWithStartPosition(listOf(buildItem(item)), 0, start)
         }
 

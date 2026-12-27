@@ -131,4 +131,5 @@ dependencies {
     implementation(libs.documentfile)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

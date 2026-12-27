@@ -22,6 +22,7 @@ reorderable = "3.1.0"
 materialkolor = "5.0.1"
 documentfile = "1.1.0"
 junit = "4.13.2"
+robolectric = "4.16"
 
 [libraries]
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -59,6 +60,7 @@ reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reo
 materialkolor = { module = "com.materialkolor:material-kolor", version.ref = "materialkolor" }
 documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentfile" }
 junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

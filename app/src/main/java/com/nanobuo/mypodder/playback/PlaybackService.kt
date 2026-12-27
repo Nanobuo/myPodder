@@ -53,6 +53,7 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.math.abs
 
 /**
  * Servizio di riproduzione: espone l'ExoPlayer tramite MediaSession (notifica, schermata di
@@ -340,9 +341,13 @@ class PlaybackService : MediaSessionService() {
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
-            // Un salto durante l'ascolto è dell'utente; da fermo può essere l'allineamento con un
-            // altro dispositivo, che non va salvato come modifica di questo.
-            if (reason == Player.DISCONTINUITY_REASON_SEEK && current != null && player.playWhenReady) positionDirty = true
+            // Un salto durante l'ascolto è dell'utente; da fermo può essere anche l'allineamento con
+            // un altro dispositivo, che non va salvato come modifica di questo.
+            val item = current
+            if (reason == Player.DISCONTINUITY_REASON_SEEK && item != null) {
+                if (player.playWhenReady) positionDirty = true
+                else scope.launch { savePausedSeek(item.episode.id, newPosition.positionMs) }
+            }
             lastTickPosition = newPosition.positionMs
             updateChapterArtwork()
         }
@@ -464,6 +469,20 @@ class PlaybackService : MediaSessionService() {
         }
         lastTickElapsed = now
         lastTickPosition = position
+    }
+
+    /**
+     * Salto fatto con la riproduzione ferma. L'allineamento con un altro dispositivo porta alla
+     * posizione già salvata; se invece è diversa l'ha scelta l'utente e va salvata subito,
+     * altrimenti la sincronizzazione successiva riporterebbe il player alla posizione di prima.
+     */
+    private suspend fun savePausedSeek(id: Long, positionMs: Long) {
+        val saved = episodes.get(id)?.episode ?: return
+        if (current?.episode?.id != id || saved.completed || abs(saved.positionMs - positionMs) < 500) return
+        positionDirty = true
+        markActivity()
+        flush()
+        sync.requestSync()
     }
 
     private suspend fun flush(savePosition: Boolean = true) {

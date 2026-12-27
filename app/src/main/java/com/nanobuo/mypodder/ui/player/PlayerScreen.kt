@@ -460,7 +460,7 @@ private fun SleepSheet(
         if (state !is SleepState.Countdown) {
             Text(stringResource(R.string.sleep_durations), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(5, 10, 15, 30, 45, 60, 90).forEach { minutes ->
+                listOf(5, 10, 15, 20, 30, 45, 60).forEach { minutes ->
                     FilterChip(
                         selected = false,
                         onClick = { onStart(minutes) },

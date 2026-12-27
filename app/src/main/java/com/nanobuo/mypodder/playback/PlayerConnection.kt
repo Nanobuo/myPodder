@@ -2,6 +2,7 @@ package com.nanobuo.mypodder.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -140,9 +141,12 @@ class PlayerConnection @Inject constructor(
     }
 
     fun pause() = withController { it.pause() }
-    fun seekTo(positionMs: Long) = withController { it.seekTo(positionMs) }
-    fun skipBack() = withController { it.seekBack() }
-    fun skipForward() = withController { it.seekForward() }
+    fun seekTo(positionMs: Long) = withController { lastUserSeek = SystemClock.elapsedRealtime(); it.seekTo(positionMs) }
+    fun skipBack() = withController { lastUserSeek = SystemClock.elapsedRealtime(); it.seekBack() }
+    fun skipForward() = withController { lastUserSeek = SystemClock.elapsedRealtime(); it.seekForward() }
+
+    /** Ultimo salto chiesto dall'interfaccia: finché il servizio non l'ha salvato non ci si riallinea. */
+    private var lastUserSeek = -SEEK_GRACE_MS
     fun setSpeed(speed: Float) = withController { it.setPlaybackSpeed(speed) }
 
     fun stop() = withController {
@@ -200,6 +204,7 @@ class PlayerConnection @Inject constructor(
             withContext(Dispatchers.Main) {
                 if (controller !== c || c.isPlaying || c.playWhenReady) return@withContext
                 if (c.currentMediaItem?.mediaId?.toLongOrNull() != currentId) return@withContext
+                if (SystemClock.elapsedRealtime() - lastUserSeek < SEEK_GRACE_MS) return@withContext
                 val newer = latest != null && latest.episode.id != currentId &&
                     latest.episode.lastPlayedAt > maxOf(current?.episode?.lastPlayedAt ?: 0, lastActivity)
                 when {
@@ -231,5 +236,6 @@ class PlayerConnection @Inject constructor(
     private companion object {
         /** Sotto questa posizione l'episodio è considerato appena iniziato e non torna in coda. */
         const val MIN_PROGRESS_MS = 10_000L
+        const val SEEK_GRACE_MS = 2_000L
     }
 }

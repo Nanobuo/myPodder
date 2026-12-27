@@ -8,7 +8,7 @@
   import Dialog from "../components/Dialog.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
-  const presets = [5, 10, 15, 30, 45, 60, 90];
+  const presets = [5, 10, 15, 20, 30, 45, 60];
   let custom = $state(settings.sleepMinutes);
   let now = $state(Date.now());
   $effect(() => {
